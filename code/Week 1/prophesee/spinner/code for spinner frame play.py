@@ -1,8 +1,7 @@
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
-
-
+from matplotlib.animation import FuncAnimation, PillowWriter
 
 #Find dat file
 dat_files = list(Path(".").glob("*.dat"))
@@ -14,18 +13,14 @@ if len(dat_files) == 0:
 file_path = dat_files[0]
 print("Using file:", file_path.name)
 
-
-
 #set parameter
 
 skip_events = 5_000_000        #how many events want to skip
 num_events_to_read = 200_000   #how many events need to read
 
-time_window_us = 5000          #every 5000 us generates a frame
-clip_value = 10                #Show the color clipping range
+time_window_us = 500          #every 5000 us generates a frame
+clip_value = 20                #Show the color clipping range
 pause_time = 0.2
-
-
 
 #read header + read raw events
 header_lines = []
@@ -166,28 +161,54 @@ print("Time window:", time_window_us, "us")
 
 
 #Play event frames like a video
-plt.figure(figsize=(8, 6))
+output_file = "event_frames_video.gif"
 
-for i, frame in enumerate(frames):
-    plt.clf()
+fps = int(1 / pause_time)
 
-    plt.imshow(
-        frame,
-        cmap="bwr",
-        vmin=-clip_value,
-        vmax=clip_value
+fig, ax = plt.subplots(figsize=(8, 6))
+
+im = ax.imshow(
+    frames[0],
+    cmap="bwr",
+    vmin=-clip_value,
+    vmax=clip_value
+)
+
+title = ax.set_title("")
+ax.set_xlabel("x")
+ax.set_ylabel("y")
+
+cbar = fig.colorbar(im, ax=ax)
+cbar.set_label("ON - OFF event count")
+
+
+def update(frame_index):
+    frame = frames[frame_index]
+
+    im.set_data(frame)
+
+    title.set_text(
+        f"Event Frame {frame_index + 1}/{len(frames)}\n"
+        f"{int(time_edges[frame_index])}-{int(time_edges[frame_index + 1])} us, "
+        f"{frame_event_counts[frame_index]} events"
     )
 
-    plt.title(
-        f"Event Frame {i + 1}/{len(frames)}\n"
-        f"{int(time_edges[i])}-{int(time_edges[i + 1])} us, "
-        f"{frame_event_counts[i]} events"
-    )
+    return im, title
 
-    plt.xlabel("x")
-    plt.ylabel("y")
-    plt.colorbar(label="ON - OFF event count")
 
-    plt.pause(pause_time)
+animation = FuncAnimation(
+    fig,
+    update,
+    frames=len(frames),
+    interval=pause_time * 1000,
+    blit=False
+)
 
-plt.show()
+animation.save(
+    output_file,
+    writer=PillowWriter(fps=fps)
+)
+
+plt.close()
+
+print("Saved video to:", output_file)
