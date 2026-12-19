@@ -1,0 +1,20 @@
+# Raw event recordings
+*.dat
+*.raw
+*.hdf5
+*.h5
+
+# Downloaded datasets
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
